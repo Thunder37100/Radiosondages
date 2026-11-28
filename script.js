@@ -236,7 +236,7 @@ function dessinerSkewT(donnees, resMU) {
     ctx.beginPath();
     let debutP = true;
     for (let pt of resMU.trace) {
-      const y = presVersY(pt.pres), x = tempVersX(pt.tv, y);
+      const y = presVersY(pt.pres), x = tempVersX(pt.t, y);
       if (debutP) { ctx.moveTo(x, y); debutP = false; } else ctx.lineTo(x, y);
     }
     ctx.stroke(); ctx.setLineDash(Array.of());
