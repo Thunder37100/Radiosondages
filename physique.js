@@ -52,7 +52,7 @@ function souleverParticule(niveaux, idxDepart, tInit, tdInit) {
 
     let cape = 0, cin = 0, cinTemp = 0, tParc = tInit;
   const tvInit = tempVirtuelle(tInit, tdInit, nDepart.pres);
-  let traceParticule = Array.of({ pres: nDepart.pres, tv: tvInit });
+  let traceParticule = Array.of({ pres: nDepart.pres, t: tInit, tv: tvInit });
 
   for (let i = idxDepart; i < niveaux.length - 1; i++) {
     const n1 = niveaux.at(i);
