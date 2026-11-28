@@ -225,7 +225,7 @@ function calculerIndices(niveaux) {
   evaluerRisqueKeraunos({
     sbCape: resSB ? resSB.cape : 0,
     sbCin: resSB ? resSB.cin : 0,
-    muCape: resMU ? resMU.cape : 0,
+    muCape: meilleurMU ? meilleurMU.cape : 0,
     sh1: sh1,
     sh6: sh6,
     srh1: srh1,
