@@ -69,7 +69,7 @@ function souleverParticule(niveaux, idxDepart, tInit, tdInit) {
 
     const wParc = estSature ? rapportMelange(tParc, pMoy) : wInit;
     const tvParc = ((tParc + 273.15) * (1 + 0.61 * wParc)) - 273.15;
-    traceParticule.push({ pres: n2.pres, tv: tvParc });
+    traceParticule.push({ pres: n2.pres, t: tParc, tv: tvParc });
 
     const tvEnvMoy = (n1.tv + n2.tv) / 2;
     const flott = 9.81 * ((tvParc - tvEnvMoy) / (tvEnvMoy + 273.15)) * dz;
