@@ -181,6 +181,8 @@ function calculerIndices(niveaux) {
     }
   }
 
+  document.getElementById("val-mucape").innerText = `${Math.round(meilleurMU.cape)} J/kg`;
+  document.getElementById("val-mucin").innerText = `${Math.round(meilleurMU.cin)} J/kg`;
 
     // Cinématique (Cisaillement & SRH Bunkers)
   const niveauxVent = niveaux.filter(n => !isNaN(n.u) && !isNaN(n.v) && !isNaN(n.alt));
