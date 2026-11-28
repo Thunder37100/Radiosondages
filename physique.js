@@ -222,5 +222,17 @@ function calculerIndices(niveaux) {
   const stp = Math.max(0, (resSB.cape / 1500) * termeLCL * (srh1 / 150) * termeShearSTP * termeCinSTP);
   document.getElementById("val-stp").innerText = stp.toFixed(1);
 
+  evaluerRisqueKeraunos({
+    sbCape: resSB ? resSB.cape : 0,
+    sbCin: resSB ? resSB.cin : 0,
+    muCape: resMU ? resMU.cape : 0,
+    sh1: sh1,
+    sh6: sh6,
+    srh1: srh1,
+    scp: scp,
+    stp: stp
+  });
+
+
   return { mu: meilleurMU, rm: vecteurRM };
 }
