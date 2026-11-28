@@ -136,16 +136,51 @@ function calculerIndices(niveaux) {
   document.getElementById("val-mlcape").innerText = `${Math.round(resML.cape)} J/kg`;
   document.getElementById("val-mlcin").innerText = `${Math.round(resML.cin)} J/kg`;
 
-  // MU (Most Unstable 300 hPa)
-  let meilleurMU = { cape: -1, cin: 0, trace: Array.of() };
-  for (let i = 0; i < niveaux.length; i++) {
-    const n = niveaux.at(i);
-    if (sol.pres - n.pres > 300) break;
-    const essai = souleverParticule(niveaux, i, n.temp, isNaN(n.dwpt) ? n.temp : n.dwpt);
-    if (essai.cape > meilleurMU.cape) meilleurMU = essai;
+  // MU (Most Unstable — fenêtre glissante de 50 hPa sur les 300 premiers hPa)
+  let meilleurMU = resSB;
+
+  for (let i = 0; i < niveaux.length - 1; i++) {
+    const nBase = niveaux.at(i);
+    if (sol.pres - nBase.pres > 300) break;
+
+    let sumTheta = 0, sumR = 0, poidsTotal = 0;
+    for (let j = i; j < niveaux.length - 1; j++) {
+      const n1 = niveaux.at(j), n2 = niveaux.at(j + 1);
+      if (nBase.pres - n1.pres >= 50) break;
+      const pBas = n1.pres;
+      const pHaut = Math.max(n2.pres, nBase.pres - 50);
+      const dp = pBas - pHaut;
+      if (dp > 0) {
+        const pMoy = (pBas + pHaut) / 2;
+        const tMoy = (n1.temp + n2.temp) / 2;
+        const td1 = isNaN(n1.dwpt) ? n1.temp : n1.dwpt;
+        const td2 = isNaN(n2.dwpt) ? n2.temp : n2.dwpt;
+        const tdMoy = (td1 + td2) / 2;
+
+        const theta = (tMoy + 273.15) * Math.pow(1000 / pMoy, 0.2854);
+        const e = 6.112 * Math.exp((17.67 * tdMoy) / (tdMoy + 243.5));
+        const r = (0.62197 * e) / Math.max(1, pMoy - e);
+
+        sumTheta += theta * dp;
+        sumR += r * dp;
+        poidsTotal += dp;
+      }
+    }
+
+    if (poidsTotal > 0) {
+      const thetaMoy = sumTheta / poidsTotal;
+      const rMoy = sumR / poidsTotal;
+      const tMU = thetaMoy * Math.pow(nBase.pres / 1000, 0.2854) - 273.15;
+      const eMU = (rMoy * nBase.pres) / (0.62197 + rMoy);
+      const tdMU = (243.5 * Math.log(eMU / 6.112)) / (17.67 - Math.log(eMU / 6.112));
+
+      const res = souleverParticule(niveaux, i, tMU, Math.min(tMU, tdMU));
+      if (res.cape > meilleurMU.cape) {
+        meilleurMU = res;
+      }
+    }
   }
-  document.getElementById("val-mucape").innerText = `${Math.round(meilleurMU.cape)} J/kg`;
-  document.getElementById("val-mucin").innerText = `${Math.round(meilleurMU.cin)} J/kg`;
+
 
     // Cinématique (Cisaillement & SRH Bunkers)
   const niveauxVent = niveaux.filter(n => !isNaN(n.u) && !isNaN(n.v) && !isNaN(n.alt));
