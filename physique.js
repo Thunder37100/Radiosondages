@@ -318,21 +318,28 @@ function evaluerRisqueKeraunos(p) {
 
 function calculerDCAPE(niveaux) {
   const sol = niveaux.at(0);
-  let idxDepart = -1;
+  let idxMilieuMeilleur = -1;
   let minThetaE = Infinity;
   let tDepart = 0, tdDepart = 0;
 
-  // 1. Recherche de la tranche de 100 hPa ayant la Theta-e moyenne minimale (entre 100 et 400 hPa AGL)
+  // 1. Recherche de la tranche de 100 hPa ayant la Theta-e minimale (entre 100 et 400 hPa AGL)
   for (let i = 1; i < niveaux.length - 1; i++) {
     const nBase = niveaux.at(i);
     const dpSol = sol.pres - nBase.pres;
-    if (dpSol < 50) continue;
-    if (dpSol > 350) break;
+    if (dpSol < 100) continue;
+    if (dpSol > 400) break;
 
     let sumThetaE = 0, sumT = 0, sumTd = 0, poids = 0;
+    let idxMilieu = i;
+    const pCibleMilieu = nBase.pres - 50;
+
     for (let j = i; j < niveaux.length - 1; j++) {
       const n1 = niveaux.at(j), n2 = niveaux.at(j + 1);
+      if (Math.abs(n1.pres - pCibleMilieu) < Math.abs(niveaux.at(idxMilieu).pres - pCibleMilieu)) {
+        idxMilieu = j;
+      }
       if (nBase.pres - n1.pres >= 100) break;
+
       const dp = n1.pres - Math.max(n2.pres, nBase.pres - 100);
       if (dp > 0 && !isNaN(n1.temp) && !isNaN(n1.dwpt)) {
         const pMoy = (n1.pres + n2.pres) / 2;
@@ -356,21 +363,21 @@ function calculerDCAPE(niveaux) {
       const thetaEMoy = sumThetaE / poids;
       if (thetaEMoy < minThetaE) {
         minThetaE = thetaEMoy;
-        idxDepart = i;
+        idxMilieuMeilleur = idxMilieu;
         tDepart = sumT / poids;
         tdDepart = sumTd / poids;
       }
     }
   }
 
-  if (idxDepart <= 0) return 0;
+  if (idxMilieuMeilleur <= 0) return 0;
 
-  // 2. Descente saturée depuis le milieu de cette tranche jusqu'au sol
-  const presDepart = niveaux.at(idxDepart).pres - 50;
+  // 2. Descente saturée depuis le MILIEU exact de la tranche (idxMilieuMeilleur) jusqu'au sol
+  const presDepart = niveaux.at(idxMilieuMeilleur).pres;
   let tParc = tempThermometreMouille(tDepart, tdDepart, presDepart);
   let dcape = 0;
 
-  for (let i = idxDepart; i > 0; i--) {
+  for (let i = idxMilieuMeilleur; i > 0; i--) {
     const n1 = niveaux.at(i);
     const n2 = niveaux.at(i - 1);
     const dz = n1.alt - n2.alt;
@@ -396,4 +403,3 @@ function calculerDCAPE(niveaux) {
 
   return dcape;
 }
-
