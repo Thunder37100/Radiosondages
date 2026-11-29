@@ -16,7 +16,7 @@ function souleverParticule(niveaux, idxDepart, tInit, tdInit) {
   const altLCL = altDepart + hLCL;
 
   const tvInit = calculerTv(tInit, tdInit, presDepart);
-  let traceParticule = Array.of({ pres: presDepart, t: tInit, tv: tvInit });
+  let traceParticule = Array.of({ pres: presDepart, temp: tInit, t: tInit, tv: tvInit });
 
   let cape = 0;
   let cin = 0;
@@ -50,7 +50,7 @@ function souleverParticule(niveaux, idxDepart, tInit, tdInit) {
 
     const tdParc = estSature ? tParc : Math.min(tParc, tdInit - 0.0018 * (n2.alt - altDepart));
     const tvParc = calculerTv(tParc, tdParc, n2.pres);
-    traceParticule.push({ pres: n2.pres, t: tParc, tv: tvParc });
+    traceParticule.push({ pres: n2.pres, temp: tParc, t: tParc, tv: tvParc });
 
     const tvEnv = calculerTv(n2.temp, n2.dwpt, n2.pres);
     const tvEnvK = tvEnv + 273.15;
