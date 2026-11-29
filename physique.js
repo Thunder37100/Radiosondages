@@ -99,18 +99,51 @@ function calculerIndices(niveaux) {
   document.getElementById("val-sbcin").innerText = `${Math.round(resSB.cin)} J/kg`;
   document.getElementById("val-lcl").innerText = `${Math.round(resSB.hLCL)} m AGL`;
 
-  // ML (Mixed Layer 100 hPa)
-  let sumT = 0, sumTd = 0, nbML = 0;
-  for (let n of niveaux) {
-    if (sol.pres - n.pres <= 100) {
-      sumT += n.temp;
-      sumTd += isNaN(n.dwpt) ? n.temp : n.dwpt;
-      nbML++;
+  // ML (Mixed Layer 100hPa — évaluée au milieu de la tranche : pSol - 50 hPa)
+  let sumTheta = 0, sumR = 0, poidsTotal = 0;
+  let idxMilieu = 0;
+  const pMilieuCible = sol.pres - 50;
+
+  for (let i = 0; i < niveaux.length - 1; i++) {
+    const n1 = niveaux.at(i), n2 = niveaux.at(i + 1);
+    if (Math.abs(n1.pres - pMilieuCible) < Math.abs(niveaux.at(idxMilieu).pres - pMilieuCible)) {
+      idxMilieu = i;
+    }
+    if (sol.pres - n1.pres >= 100) break;
+
+    const pBas = n1.pres;
+    const pHaut = Math.max(n2.pres, sol.pres - 100);
+    const dp = pBas - pHaut;
+    if (dp > 0) {
+      const pMoy = (pBas + pHaut) / 2;
+      const tMoy = (n1.temp + n2.temp) / 2;
+      const td1 = isNaN(n1.dwpt) ? n1.temp : n1.dwpt;
+      const td2 = isNaN(n2.dwpt) ? n2.temp : n2.dwpt;
+      const tdMoy = (td1 + td2) / 2;
+
+      const theta = (tMoy + 273.15) * Math.pow(1000 / pMoy, 0.2854);
+      const e = 6.112 * Math.exp((17.67 * tdMoy) / (tdMoy + 243.5));
+      const r = (0.62197 * e) / Math.max(1, pMoy - e);
+
+      sumTheta += theta * dp;
+      sumR += r * dp;
+      poidsTotal += dp;
     }
   }
-  const resML = (nbML > 0) ? souleverParticule(niveaux, 0, sumT / nbML, sumTd / nbML) : { cape: 0, cin: 0 };
+
+  let resML = { cape: 0, cin: 0 };
+  if (poidsTotal > 0) {
+    const pDepartML = niveaux.at(idxMilieu).pres;
+    const thetaMoy = sumTheta / poidsTotal;
+    const rMoy = sumR / poidsTotal;
+    const tML = thetaMoy * Math.pow(pDepartML / 1000, 0.2854) - 273.15;
+    const eML = (rMoy * pDepartML) / (0.62197 + rMoy);
+    const tdML = (243.5 * Math.log(eML / 6.112)) / (17.67 - Math.log(eML / 6.112));
+    resML = souleverParticule(niveaux, idxMilieu, tML, Math.min(tML, tdML));
+  }
   document.getElementById("val-mlcape").innerText = `${Math.round(resML.cape)} J/kg`;
   document.getElementById("val-mlcin").innerText = `${Math.round(resML.cin)} J/kg`;
+
 
   // MU (Most Unstable 300 hPa)
   let meilleurMU = { cape: -1, cin: 0, trace: Array.of() };
