@@ -391,7 +391,7 @@ function calculerDCAPE(niveaux) {
     const gammaS = (9.80665 * (1 + (lv * rs) / (287.05 * tK))) /
                    (1005.7 + (lv * lv * rs * 0.62197) / (287.05 * tK * tK));
 
-    tParc += (gammaS * dz) / 1000;
+    tParc += (gammaS * dz);
 
     const tEnvK = n2.temp + 273.15;
     const tParcK = tParc + 273.15;
