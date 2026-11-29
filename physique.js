@@ -8,6 +8,15 @@ function calculerTv(tC, tdC, presHpa) {
 
 const tempVirtuelle = calculerTv;
 
+function tempThermometreMouille(tC, tdC, presHpa) {
+  if (isNaN(tdC) || tdC >= tC) return tC;
+  const es = 6.112 * Math.exp((17.67 * tC) / (tC + 243.5));
+  const e = 6.112 * Math.exp((17.67 * tdC) / (tdC + 243.5));
+  const rh = Math.min(100, Math.max(1, (e / es) * 100));
+  return tC * Math.atan(0.151977 * Math.pow(rh + 8.313659, 0.5)) +
+         Math.atan(tC + rh) - Math.atan(rh - 1.676331) +
+         0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
+}
 
 function souleverParticule(niveaux, idxDepart, tInit, tdInit) {
   const nDepart = niveaux.at(idxDepart);
