@@ -156,7 +156,13 @@ function calculerIndices(niveaux) {
   document.getElementById("val-mucape").innerText = `${Math.round(meilleurMU.cape)} J/kg`;
   document.getElementById("val-mucin").innerText = `${Math.round(meilleurMU.cin)} J/kg`;
 
-    // Cinématique (Cisaillement & SRH Bunkers)
+  // 3b. DCAPE (Downdraft CAPE)
+  const dcape = calculerDCAPE(niveaux);
+  const rafaleEstimeeKmh = Math.round(Math.sqrt(2 * dcape) * 3.6 * 0.75); // facteur d'entraînement réel ~0.75
+  document.getElementById("val-dcape").innerText = `${Math.round(dcape)} J/kg`;
+  document.getElementById("val-rafale-max").innerText = dcape > 50 ? `~${rafaleEstimeeKmh} km/h` : "--";
+
+  // Cinématique (Cisaillement & SRH Bunkers)
   const niveauxVent = niveaux.filter(n => !isNaN(n.u) && !isNaN(n.v) && !isNaN(n.alt));
 
   function interpAltAGL(cibleAGL) {
@@ -308,4 +314,65 @@ function evaluerRisqueKeraunos(p) {
   bloc.className = `carte-risque ${classe}`;
   badge.innerText = titre;
   detail.innerText = texte;
+}
+
+function calculerDCAPE(niveaux) {
+  const sol = niveaux.at(0);
+  let idxMinThetaE = -1;
+  let minThetaE = Infinity;
+
+  // Recherche du minimum de Theta-e dans les 400 premiers hPa au-dessus du sol
+  for (let i = 1; i < niveaux.length; i++) {
+    const n = niveaux.at(i);
+    if (sol.pres - n.pres > 400) break;
+    if (isNaN(n.temp) || isNaN(n.dwpt)) continue;
+
+    const td = Math.min(n.temp, n.dwpt);
+    const e = 6.112 * Math.exp((17.67 * td) / (td + 243.5));
+    const r = (0.62197 * e) / Math.max(1, n.pres - e);
+    const tK = n.temp + 273.15;
+    const theta = tK * Math.pow(1000 / n.pres, 0.2854);
+    const thetaE = theta * Math.exp((2.501e6 * r) / (1005.7 * tK));
+
+    if (thetaE < minThetaE) {
+      minThetaE = thetaE;
+      idxMinThetaE = i;
+    }
+  }
+
+  if (idxMinThetaE <= 0) return 0;
+
+  // Descente saturée depuis idxMinThetaE jusqu'au sol (niveau 0)
+  const nHaut = niveaux.at(idxMinThetaE);
+  let tParc = tempThermometreMouille(nHaut.temp, nHaut.dwpt, nHaut.pres);
+  let dcape = 0;
+
+  for (let i = idxMinThetaE; i > 0; i--) {
+    const n1 = niveaux.at(i);
+    const n2 = niveaux.at(i - 1);
+    const dz = n1.alt - n2.alt;
+    if (dz <= 0) continue;
+
+    const pMoy = (n1.pres + n2.pres) / 2;
+    const tK = tParc + 273.15;
+    const es = 6.112 * Math.exp((17.67 * tParc) / (tParc + 243.5));
+    const rs = (0.62197 * es) / Math.max(1, pMoy - es);
+    const lv = 2.501e6 - 2370 * tParc;
+    const gammaS = (9.80665 * (1 + (lv * rs) / (287.05 * tK))) /
+                   (1005.7 + (lv * lv * rs * 0.62197) / (287.05 * tK * tK));
+
+    // Réchauffement par compression adiabatique humide lors de la descente
+    tParc += (gammaS * dz) / 1000;
+
+    const tvParc = tempVirtuelle(tParc, tParc, n2.pres);
+    const tvEnv = tempVirtuelle(n2.temp, n2.dwpt, n2.pres);
+    const tvEnvK = tvEnv + 273.15;
+    const tvParcK = tvParc + 273.15;
+
+    if (tvParcK < tvEnvK) {
+      dcape += 9.80665 * ((tvEnvK - tvParcK) / tvEnvK) * dz;
+    }
+  }
+
+  return dcape;
 }
