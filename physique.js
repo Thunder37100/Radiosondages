@@ -255,5 +255,57 @@ function calculerIndices(niveaux) {
   const stp = Math.max(0, (resSB.cape / 1500) * termeLCL * (srh1 / 150) * termeShearSTP * termeCinSTP);
   document.getElementById("val-stp").innerText = stp.toFixed(1);
 
+  evaluerRisqueKeraunos({
+    sbCape: resSB.cape,
+    sbCin: resSB.cin,
+    muCape: meilleurMU.cape,
+    sh1: sh1,
+    sh6: sh6,
+    srh1: srh1,
+    scp: Math.max(0, scp),
+    stp: Math.max(0, stp)
+  });
+
   return { mu: meilleurMU, rm: vecteurRM };
+}
+
+function evaluerRisqueKeraunos(p) {
+  const bloc = document.getElementById("bloc-risque-orage");
+  const badge = document.getElementById("badge-risque");
+  const detail = document.getElementById("detail-risque");
+  if (!bloc || !badge || !detail) return;
+
+  let classe = "niveau-nul";
+  let titre = "0/5 — NUL";
+  let texte = "Masse d'air stable, aucun potentiel convectif significatif.";
+
+  if (p.muCape >= 3000 && p.sh6 >= 25 && (p.scp >= 12 || p.stp >= 3)) {
+    classe = "niveau-extreme";
+    titre = "5/5 — EXTRÊME";
+    texte = "Configuration supercellulaire majeure : risque de grêle géante (> 10 cm), rafales > 150 km/h et fortes tornades (EF4–EF5).";
+  } else if (p.muCape >= 2000 && p.sh6 >= 20 && (p.scp >= 6 || p.stp >= 1.5)) {
+    classe = "niveau-violent";
+    titre = "4/5 — VIOLENT";
+    texte = "Forte instabilité et cisaillement profond : potentiel d'orages supercellulaires avec grêle de 5 à 9 cm, rafales 120–150 km/h ou tornade EF2–EF3.";
+  } else if ((p.muCape >= 1000 && p.sh6 >= 15) || p.scp >= 2 || p.stp >= 0.5) {
+    classe = "niveau-fort";
+    titre = "3/5 — FORT";
+    texte = "Environnement organisé : risque de grêlons de 2 à 4 cm, rafales convectives de 90 à 120 km/h, fortes pluies (> 50 mm/h) ou tornade EF0–EF1.";
+  } else if (p.muCape >= 400 || p.scp >= 0.5) {
+    classe = "niveau-modere";
+    titre = "2/5 — MODÉRÉ";
+    texte = "Instabilité modérée : cellules orageuses possibles avec grésil/grêle de 1 à 2 cm, rafales de 60 à 90 km/h et fortes averses.";
+  } else if (p.muCape >= 50) {
+    classe = "niveau-faible";
+    titre = "1/5 — FAIBLE";
+    texte = "Instabilité marginale : ondées orageuses isolées possibles sans phénomène sévère (grêle < 1 cm, rafales < 60 km/h).";
+  }
+
+  if (p.muCape >= 400 && p.sbCin < -150) {
+    texte += " ⚠️ Forte CIN (< -150 J/kg) : forçage marqué requis pour briser le couvercle.";
+  }
+
+  bloc.className = `carte-risque ${classe}`;
+  badge.innerText = titre;
+  detail.innerText = texte;
 }
