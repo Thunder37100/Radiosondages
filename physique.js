@@ -287,7 +287,7 @@ function evaluerRisqueKeraunos(p) {
     classe = "niveau-violent";
     titre = "4/5 — VIOLENT";
     texte = "Forte instabilité et cisaillement profond : potentiel d'orages supercellulaires avec grêle de 5 à 9 cm, rafales 120–150 km/h ou tornade EF2–EF3.";
-  } else if ((p.muCape >= 1000 && p.sh6 >= 15) || p.scp >= 2 || p.stp >= 0.5) {
+  } else if ((p.muCape >= 1000 && p.sh6 >= 15) || p.muCape >= 1800 || p.scp >= 2 || p.stp >= 0.5) {
     classe = "niveau-fort";
     titre = "3/5 — FORT";
     texte = "Environnement organisé : risque de grêlons de 2 à 4 cm, rafales convectives de 90 à 120 km/h, fortes pluies (> 50 mm/h) ou tornade EF0–EF1.";
