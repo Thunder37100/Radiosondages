@@ -318,36 +318,59 @@ function evaluerRisqueKeraunos(p) {
 
 function calculerDCAPE(niveaux) {
   const sol = niveaux.at(0);
-  let idxMinThetaE = -1;
+  let idxDepart = -1;
   let minThetaE = Infinity;
+  let tDepart = 0, tdDepart = 0;
 
-  // 1. Recherche du minimum de Theta-e (formule de Bolton) dans les 400 premiers hPa
-  for (let i = 1; i < niveaux.length; i++) {
-    const n = niveaux.at(i);
-    if (sol.pres - n.pres > 400) break;
-    if (isNaN(n.temp) || isNaN(n.dwpt)) continue;
+  // 1. Recherche de la tranche de 100 hPa ayant la Theta-e moyenne minimale (entre 100 et 400 hPa AGL)
+  for (let i = 1; i < niveaux.length - 1; i++) {
+    const nBase = niveaux.at(i);
+    const dpSol = sol.pres - nBase.pres;
+    if (dpSol < 50) continue;
+    if (dpSol > 350) break;
 
-    const td = Math.min(n.temp, n.dwpt);
-    const e = 6.112 * Math.exp((17.67 * td) / (td + 243.5));
-    const r = (0.62197 * e) / Math.max(1, n.pres - e);
-    const tK = n.temp + 273.15;
-    const theta = tK * Math.pow(1000 / n.pres, 0.2854 * (1 - 0.28 * r));
-    const thetaE = theta * Math.exp(((3376 / (td + 273.15)) - 2.54) * r * (1 + 0.81 * r));
+    let sumThetaE = 0, sumT = 0, sumTd = 0, poids = 0;
+    for (let j = i; j < niveaux.length - 1; j++) {
+      const n1 = niveaux.at(j), n2 = niveaux.at(j + 1);
+      if (nBase.pres - n1.pres >= 100) break;
+      const dp = n1.pres - Math.max(n2.pres, nBase.pres - 100);
+      if (dp > 0 && !isNaN(n1.temp) && !isNaN(n1.dwpt)) {
+        const pMoy = (n1.pres + n2.pres) / 2;
+        const tMoy = (n1.temp + n2.temp) / 2;
+        const tdMoy = Math.min(tMoy, (n1.dwpt + (isNaN(n2.dwpt) ? n2.temp : n2.dwpt)) / 2);
 
-    if (thetaE < minThetaE) {
-      minThetaE = thetaE;
-      idxMinThetaE = i;
+        const e = 6.112 * Math.exp((17.67 * tdMoy) / (tdMoy + 243.5));
+        const r = (0.62197 * e) / Math.max(1, pMoy - e);
+        const tK = tMoy + 273.15;
+        const theta = tK * Math.pow(1000 / pMoy, 0.2854 * (1 - 0.28 * r));
+        const thetaE = theta * Math.exp(((3376 / (tdMoy + 273.15)) - 2.54) * r * (1 + 0.81 * r));
+
+        sumThetaE += thetaE * dp;
+        sumT += tMoy * dp;
+        sumTd += tdMoy * dp;
+        poids += dp;
+      }
+    }
+
+    if (poids > 50) {
+      const thetaEMoy = sumThetaE / poids;
+      if (thetaEMoy < minThetaE) {
+        minThetaE = thetaEMoy;
+        idxDepart = i;
+        tDepart = sumT / poids;
+        tdDepart = sumTd / poids;
+      }
     }
   }
 
-  if (idxMinThetaE <= 0) return 0;
+  if (idxDepart <= 0) return 0;
 
-  // 2. Descente saturée depuis idxMinThetaE jusqu'au sol (en température T, comme SHARPpy)
-  const nHaut = niveaux.at(idxMinThetaE);
-  let tParc = tempThermometreMouille(nHaut.temp, nHaut.dwpt, nHaut.pres);
+  // 2. Descente saturée depuis le milieu de cette tranche jusqu'au sol
+  const presDepart = niveaux.at(idxDepart).pres - 50;
+  let tParc = tempThermometreMouille(tDepart, tdDepart, presDepart);
   let dcape = 0;
 
-  for (let i = idxMinThetaE; i > 0; i--) {
+  for (let i = idxDepart; i > 0; i--) {
     const n1 = niveaux.at(i);
     const n2 = niveaux.at(i - 1);
     const dz = n1.alt - n2.alt;
@@ -373,3 +396,4 @@ function calculerDCAPE(niveaux) {
 
   return dcape;
 }
+
