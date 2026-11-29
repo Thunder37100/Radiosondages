@@ -322,25 +322,25 @@ function calculerDCAPE(niveaux) {
   let minThetaE = Infinity;
   let tDepart = 0, tdDepart = 0;
 
-  // 1. Recherche de la tranche de 100 hPa ayant la Theta-e minimale (entre 100 et 400 hPa AGL)
+  // 1. Recherche de la tranche de 50 hPa (convention Gilmore & Wicker / SHARPpy) dans les 400 premiers hPa
   for (let i = 1; i < niveaux.length - 1; i++) {
     const nBase = niveaux.at(i);
     const dpSol = sol.pres - nBase.pres;
-    if (dpSol < 100) continue;
+    if (dpSol < 50) continue;
     if (dpSol > 400) break;
 
     let sumThetaE = 0, sumT = 0, sumTd = 0, poids = 0;
     let idxMilieu = i;
-    const pCibleMilieu = nBase.pres - 50;
+    const pCibleMilieu = nBase.pres - 25;
 
     for (let j = i; j < niveaux.length - 1; j++) {
       const n1 = niveaux.at(j), n2 = niveaux.at(j + 1);
       if (Math.abs(n1.pres - pCibleMilieu) < Math.abs(niveaux.at(idxMilieu).pres - pCibleMilieu)) {
         idxMilieu = j;
       }
-      if (nBase.pres - n1.pres >= 100) break;
+      if (nBase.pres - n1.pres >= 50) break;
 
-      const dp = n1.pres - Math.max(n2.pres, nBase.pres - 100);
+      const dp = n1.pres - Math.max(n2.pres, nBase.pres - 50);
       if (dp > 0 && !isNaN(n1.temp) && !isNaN(n1.dwpt)) {
         const pMoy = (n1.pres + n2.pres) / 2;
         const tMoy = (n1.temp + n2.temp) / 2;
@@ -359,7 +359,7 @@ function calculerDCAPE(niveaux) {
       }
     }
 
-    if (poids > 50) {
+    if (poids > 25) {
       const thetaEMoy = sumThetaE / poids;
       if (thetaEMoy < minThetaE) {
         minThetaE = thetaEMoy;
@@ -372,7 +372,7 @@ function calculerDCAPE(niveaux) {
 
   if (idxMilieuMeilleur <= 0) return 0;
 
-  // 2. Descente saturée depuis le MILIEU exact de la tranche (idxMilieuMeilleur) jusqu'au sol
+  // 2. Descente saturée depuis le milieu exact de la tranche de 50 hPa jusqu'au sol
   const presDepart = niveaux.at(idxMilieuMeilleur).pres;
   let tParc = tempThermometreMouille(tDepart, tdDepart, presDepart);
   let dcape = 0;
@@ -391,7 +391,7 @@ function calculerDCAPE(niveaux) {
     const gammaS = (9.80665 * (1 + (lv * rs) / (287.05 * tK))) /
                    (1005.7 + (lv * lv * rs * 0.62197) / (287.05 * tK * tK));
 
-    tParc += (gammaS * dz);
+    tParc += gammaS * dz;
 
     const tEnvK = n2.temp + 273.15;
     const tParcK = tParc + 273.15;
@@ -403,3 +403,4 @@ function calculerDCAPE(niveaux) {
 
   return dcape;
 }
+
