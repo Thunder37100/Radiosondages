@@ -321,7 +321,7 @@ function calculerDCAPE(niveaux) {
   let idxMinThetaE = -1;
   let minThetaE = Infinity;
 
-  // Recherche du minimum de Theta-e dans les 400 premiers hPa au-dessus du sol
+  // 1. Recherche du minimum de Theta-e (formule de Bolton) dans les 400 premiers hPa
   for (let i = 1; i < niveaux.length; i++) {
     const n = niveaux.at(i);
     if (sol.pres - n.pres > 400) break;
@@ -331,8 +331,8 @@ function calculerDCAPE(niveaux) {
     const e = 6.112 * Math.exp((17.67 * td) / (td + 243.5));
     const r = (0.62197 * e) / Math.max(1, n.pres - e);
     const tK = n.temp + 273.15;
-    const theta = tK * Math.pow(1000 / n.pres, 0.2854);
-    const thetaE = theta * Math.exp((2.501e6 * r) / (1005.7 * tK));
+    const theta = tK * Math.pow(1000 / n.pres, 0.2854 * (1 - 0.28 * r));
+    const thetaE = theta * Math.exp(((3376 / (td + 273.15)) - 2.54) * r * (1 + 0.81 * r));
 
     if (thetaE < minThetaE) {
       minThetaE = thetaE;
@@ -342,7 +342,7 @@ function calculerDCAPE(niveaux) {
 
   if (idxMinThetaE <= 0) return 0;
 
-  // Descente saturée depuis idxMinThetaE jusqu'au sol (niveau 0)
+  // 2. Descente saturée depuis idxMinThetaE jusqu'au sol (en température T, comme SHARPpy)
   const nHaut = niveaux.at(idxMinThetaE);
   let tParc = tempThermometreMouille(nHaut.temp, nHaut.dwpt, nHaut.pres);
   let dcape = 0;
@@ -361,16 +361,13 @@ function calculerDCAPE(niveaux) {
     const gammaS = (9.80665 * (1 + (lv * rs) / (287.05 * tK))) /
                    (1005.7 + (lv * lv * rs * 0.62197) / (287.05 * tK * tK));
 
-    // Réchauffement par compression adiabatique humide lors de la descente
     tParc += (gammaS * dz) / 1000;
 
-    const tvParc = tempVirtuelle(tParc, tParc, n2.pres);
-    const tvEnv = tempVirtuelle(n2.temp, n2.dwpt, n2.pres);
-    const tvEnvK = tvEnv + 273.15;
-    const tvParcK = tvParc + 273.15;
+    const tEnvK = n2.temp + 273.15;
+    const tParcK = tParc + 273.15;
 
-    if (tvParcK < tvEnvK) {
-      dcape += 9.80665 * ((tvEnvK - tvParcK) / tvEnvK) * dz;
+    if (tParcK < tEnvK) {
+      dcape += 9.80665 * ((tEnvK - tParcK) / tEnvK) * dz;
     }
   }
 
