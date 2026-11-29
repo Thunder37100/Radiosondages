@@ -6,6 +6,9 @@ function calculerTv(tC, tdC, presHpa) {
   return tK * ((1 + r / 0.62197) / (1 + r)) - 273.15;
 }
 
+const tempVirtuelle = calculerTv;
+
+
 function souleverParticule(niveaux, idxDepart, tInit, tdInit) {
   const nDepart = niveaux.at(idxDepart);
   const altDepart = nDepart.alt;
